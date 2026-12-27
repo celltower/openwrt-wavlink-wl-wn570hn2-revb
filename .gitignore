@@ -14,3 +14,5 @@
 !/hn2b-leds.dtsi
 !/mt7628an_wavlink_wl-wn570hn2b-diag.dts
 !/check-source.py
+!/test-device.sh
+!/test-device.py

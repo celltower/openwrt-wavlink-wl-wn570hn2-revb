@@ -4,7 +4,15 @@ Complete these checks before calling a build stable. A working LED switch, a res
 
 ## Read-only checks
 
-Use an authenticated SSH session on the direct Ethernet connection. These commands do not change the device.
+Run the test from this directory on a trusted computer connected directly to the AP. Verify the SSH host key before authenticating. Use your own key or enter the password locally, never in a report.
+
+```sh
+ssh -T root@192.168.10.1 'sh -s' < test-device.sh
+```
+
+The script reads OpenWrt state, compares only the LAN and radio address bytes from the read-only Factory device and prints fixed labels. It does not reboot, change settings, drive GPIOs or enable Wi-Fi. Exit codes: `0` for all applicable checks passing, `1` for failed checks, `2` for a missing or different board identity. An SSH failure (normally `255`) is **blocked**, not a failed firmware test. The status of a mounted overlay alone cannot prove persistence across reboots. Run `python3 -B test-device.py` on a development machine to test the checker with simulated data only.
+
+For details, use an authenticated SSH session on the direct Ethernet connection. The following raw output may contain personal data; do not post it.
 
 ```sh
 ubus call system board

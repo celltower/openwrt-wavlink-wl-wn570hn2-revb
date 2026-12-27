@@ -1,6 +1,17 @@
-# WAVLINK WL-WN570HN2 Rev. B — OpenWrt 25.12.7 v5 storage candidate
+# Installation — WAVLINK WL-WN570HN2 Rev. B
+
+[Overview](README.md) · [Hardware tests](TESTING.md) · [Build from source](BUILD.md)
 
 **Experimental, not approved for deployment.** For the AERIAL HS3 Rev. B with the M70HN2B layout only. This is not a sysupgrade file or a file for the vendor web updater. Do not upload it until there is a verified device-specific backup, a recovery plan, and approval to risk a failed boot. OEM restoration is untested. A failed flash may require serial access or a programmer.
+
+## Choose the right file
+
+| Origin | Filename |
+|---|---|
+| GitHub pre-release `v5-rc1` | `wavlink-wl-wn570hn2-revb-openwrt-25.12.7-v5-squashfs-candidate.bin` |
+| Local OpenWrt build | `openwrt-ramips-mt76x8-wavlink_wl-wn570hn2b-v5-squashfs-recovery.bin` |
+
+The published candidate uses a shorter release name. Verify it against the release checksum. For a build you made yourself, use your own generated checksum instead. No ZIP, manifest, checksum or backup is a firmware image.
 
 ## What changes from v4
 
@@ -24,7 +35,7 @@ The regular OEM updater rejected the early image. The steps below describe the r
 1. Confirm the label and board revision, verify that a matching OEM recovery method and a private backup are available, and verify your exact candidate against its own `SHA256SUMS`. If you cannot tolerate a failed boot, stop.
 2. Use the specified power supply. On a PoE injector connect the computer only to the non-powered LAN/data port. Use a direct, isolated Ethernet link with the static address below. Disconnect other uplinks; do not bridge Wi-Fi to Ethernet.
 3. Starting from power off, hold Reset while applying power and release when recovery starts. Timing is not verified for all units. Visit `http://192.168.10.1/` and confirm the simple **Update Device Firmware** form. Stop if you see the vendor dashboard, LuCI or a redirect to another host.
-4. Only for a deliberately approved hardware test, select the verified Rev. B `squashfs-recovery.bin` produced by [the build recipe](BUILD.md). Upload once and allow the device to reset automatically. Keep power connected. Neither the LEDs nor an upload confirmation prove the write has completed.
+4. Only for a deliberate hardware test, select the verified Rev. B `.bin` from the table above. Upload once and allow the device to reset automatically. Keep power connected. Neither the LEDs nor an upload confirmation prove the write has completed.
 5. After automatic restart use the checks below and [record acceptance results](TESTING.md). If there is no response, check the wired route and link first. Do not retry blindly, manually erase flash or assume that a missing ping means it is safe to cut power.
 
 ## Isolated hardware acceptance test

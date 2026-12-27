@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent
 ALLOWED = frozenset('''
 .gitignore .dockerignore README.md BUILD.md INSTALL.md TESTING.md Dockerfile
 prepare.py prepare-ap.py verify.py check-source.py diag.config hn2b-leds.dtsi
-mt7628an_wavlink_wl-wn570hn2b-diag.dts
+mt7628an_wavlink_wl-wn570hn2b-diag.dts test-device.sh test-device.py
 '''.split())
 PATTERNS = {
     'hardware address': r'\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b',
