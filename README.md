@@ -4,8 +4,10 @@ An unofficial build for the **AERIAL HS3** with the **M70HN2B** flash layout. It
 
 [Download v6](https://github.com/celltower/openwrt-wavlink-wl-wn570hn2-revb/releases/tag/v6) · [Installation](INSTALL.md) · [Hardware tests](TESTING.md) · [Build from source](BUILD.md)
 
+**v6: Hardware tested – working.** The owner of one WL-WN570HN2 Rev. B (M70HN2B) confirmed that v6 boots and works as an access point. See [test results](#what-has-been-tested) for details.
+
 > [!WARNING]
-> **v6 has not yet been boot-tested on hardware.** An earlier build booted on one Rev. B unit. That does not prove that v6 boots or saves settings. There is no verified way back to the original firmware. If you cannot recover a failed flash, do not install this build.
+> **Rev. B only.** There is no verified way back to the original firmware. If you cannot recover a failed flash, do not install this build.
 
 ## Is this the right device?
 
@@ -39,10 +41,10 @@ A wireless client can connect without getting an IP address. On the isolated tes
 
 | Evidence | Result |
 |---|---|
-| Earlier build, one physical unit | An initramfs image booted. Ethernet, LuCI and SSH worked. A tester could turn off five indicators, but not the power LED. |
+| v6, one physical unit | The owner reported successful testing on a Rev. B unit originally running `M70HN2B_V230718`. The report covers overall operation, not individual checklist results. |
 | v6, offline | Image layout, protected partitions, firmware signature and four APK indexes passed verification. The checker passed 30 simulated tests. |
 | v6, emulated MIPS programs | `sysupgrade -T` accepted the signed image and rejected seven invalid cases. Backup and restore recovered simulated settings. No flash was written. |
-| v6, still to test on hardware | Boot, settings after reboot and power-off, secured Wi-Fi traffic, VLAN isolation, LED behavior, actual upgrades and recovery. |
+| Earlier build, one physical unit | An initramfs image booted. Ethernet, LuCI and SSH worked. A tester could turn off five indicators, but not the power LED. |
 
 The [test checklist](TESTING.md) explains how to distinguish a pass from a skipped or blocked test. If you [report results](https://github.com/celltower/openwrt-wavlink-wl-wn570hn2-revb/issues), include the revision, original firmware version, image hash, steps and outcome. Leave out serial numbers, MAC addresses, SSIDs, credentials, raw logs, backups and flash dumps.
 

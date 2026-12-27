@@ -2,8 +2,10 @@
 
 [Overview](README.md) · [Hardware tests](TESTING.md) · [Build from source](BUILD.md)
 
+The owner of one Rev. B unit confirmed that v6 boots and works as an access point. These instructions describe that unit's U-Boot recovery page.
+
 > [!WARNING]
-> **Experimental.** Only an earlier RAM-based build has been confirmed to boot on a Rev. B unit. The steps below describe that unit's U-Boot recovery page, not a proven v6 installation. A failed flash may require serial access or a flash programmer. Returning to the original firmware has not been verified.
+> **Check the hardware revision before flashing.** A failed flash may require serial access or a flash programmer. Returning to the original firmware has not been verified.
 
 Already running a verified v6 build? Skip to [later updates](#later-updates-from-v6). For a first installation or a move from v5, start here.
 
@@ -70,7 +72,7 @@ No Internet or DHCP is expected in this setup. Keep management access over Ether
 
 ## Later updates from v6
 
-This path is for an **already verified v6 installation** and a compatible update signed by the same firmware key. It has passed an emulated dry run, not a physical upgrade. It is not a way to install v6 from v5.
+This path is for an **already verified v6 installation** and a compatible update signed by the same firmware key. The upgrade check passed in emulation. There is no separate report of a completed on-device upgrade. It is not a way to install v6 from v5.
 
 1. Back up the current configuration privately. Verify the archive, available RAM and `/tmp` space. Synchronize the AP clock under **System → System**. A wrong clock or expired signing certificate can block an update.
 2. Download the new release's `-squashfs-sysupgrade.bin` and verify its own checksum. Use the exact new filename, not the recovery filename from step 2.

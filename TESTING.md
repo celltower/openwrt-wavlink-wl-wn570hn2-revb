@@ -2,13 +2,13 @@
 
 [Overview](README.md) · [Installation](INSTALL.md) · [Build from source](BUILD.md)
 
-Use this checklist for the unofficial v6 release on an isolated **M70HN2B** access point (AP). These are acceptance criteria, not results from a completed hardware test.
+Use this checklist to test the unofficial v6 release on an isolated **M70HN2B** access point (AP). The table summarizes the results reported so far. The steps below explain how to check your own unit.
 
 | Evidence | What it tells you |
 |---|---|
-| Earlier builds | An earlier initramfs build booted on one Rev. B unit. A tester reported that the LED switch worked. Neither observation confirms a v6 boot or persistent storage. |
-| Initial v6 candidate | Offline checks passed for the firmware signature, MIPS `sysupgrade -T` and a backup and restore with simulated settings. See [Build from source](BUILD.md). |
-| Still unconfirmed on v6 hardware | Boot, flash writes, settings after a restart, physical LED behavior, secured Wi-Fi, VLAN isolation, upgrades and OEM rollback. |
+| v6 on one Rev. B unit | The owner confirmed that v6 boots and works as an access point. The original firmware was `M70HN2B_V230718`. |
+| v6 offline tests | The firmware signature, MIPS `sysupgrade -T` and a backup and restore with simulated settings passed. See [Build from source](BUILD.md). |
+| Scope of the hardware report | The owner did not report separate results for cold starts, settings retention, LEDs, secured Wi-Fi traffic, VLAN isolation or firmware upgrades. Returning to the original firmware remains unverified. |
 
 > [!WARNING]
 > Never upgrade from v5 through LuCI or the command line. It lacks the flash writer. Never force an upgrade, erase partitions, use raw `mtd` commands or interrupt a write. If the password disappears, storage falls back to RAM or flash errors appear, stop. Keep the AP isolated and inspect the mounts and logs privately.
