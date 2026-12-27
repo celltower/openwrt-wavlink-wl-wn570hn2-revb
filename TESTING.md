@@ -1,24 +1,58 @@
-# Acceptance tests on an isolated Rev. B unit
+# Test OpenWrt on the WAVLINK WL-WN570HN2 Rev. B
 
-Complete these checks before calling a build stable. A working LED switch, a responding login page or a successful upload is not a substitute for a storage test. Record the exact image hash and the result of each test. Keep raw output private.
+[Overview](README.md) · [Installation](INSTALL.md) · [Build from source](BUILD.md)
 
-## Read-only checks
+Use this checklist for the unofficial v6 release on an isolated **M70HN2B** access point (AP). These are acceptance criteria, not results from a completed hardware test.
 
-Run the test from this directory on a trusted computer connected directly to the AP. Verify the SSH host key before authenticating. Use your own key or enter the password locally, never in a report.
+| Evidence | What it tells you |
+|---|---|
+| Earlier builds | An earlier initramfs build booted on one Rev. B unit. A tester reported that the LED switch worked. Neither observation confirms a v6 boot or persistent storage. |
+| Initial v6 candidate | Offline checks passed for the firmware signature, MIPS `sysupgrade -T` and a backup and restore with simulated settings. See [Build from source](BUILD.md). |
+| Still unconfirmed on v6 hardware | Boot, flash writes, settings after a restart, physical LED behavior, secured Wi-Fi, VLAN isolation, upgrades and OEM rollback. |
+
+> [!WARNING]
+> Never upgrade from v5 through LuCI or the command line. It lacks the flash writer. Never force an upgrade, erase partitions, use raw `mtd` commands or interrupt a write. If the password disappears, storage falls back to RAM or flash errors appear, stop. Keep the AP isolated and inspect the mounts and logs privately.
+
+## 1. Set up an isolated test
+
+1. Confirm the label and board revision. Record the OEM version, exact image filename and SHA-256 hash. Verify the hash against a trusted `SHA256SUMS`.
+2. Read [Installation](INSTALL.md) before flashing. Require a private backup, a recovery plan, stable power and explicit approval for any write, reboot or configuration change. Recovery may require serial access or a programmer.
+3. Connect a trusted computer directly by Ethernet. On a PoE injector, use the unpowered data port for the computer. Keep the AP off other networks and disable sharing. If the computer stays on Wi-Fi, check that the wired route to the AP is unambiguous. Leave Wi-Fi off on the AP.
+4. Set the computer to `192.168.10.10/24` with no gateway or DNS. The AP defaults to `192.168.10.1` and does not provide DHCP.
+5. On first login, set a unique root password immediately. Keep the first session open until a second password login succeeds. For SSH, verify the host key before authenticating. Use your own key or enter the password locally.
+
+## 2. Run the read-only checks
+
+Wait for first-boot formatting to finish. On the **computer**, run this from the directory containing `test-device.sh`:
 
 ```sh
 ssh -T root@192.168.10.1 'sh -s' < test-device.sh
 ```
 
-The script reads OpenWrt state, compares only the LAN and radio address bytes from the read-only Factory device and prints fixed labels. It does not reboot, change settings, drive GPIOs or enable Wi-Fi. Exit codes: `0` for all applicable checks passing, `1` for failed checks, `2` for a missing or different board identity. An SSH failure (normally `255`) is **blocked**, not a failed firmware test. The status of a mounted overlay alone cannot prove persistence across reboots. Run `python3 -B test-device.py` on a development machine to test the checker with simulated data only.
+The checker compares the LAN and radio addresses with the six bytes stored for each in the read-only `Factory` partition. It prints fixed labels and available memory and overlay space in KiB, not the addresses. It does not change settings, reboot, drive GPIOs or enable Wi-Fi.
 
-For details, use an authenticated SSH session on the direct Ethernet connection. The following raw output may contain personal data; do not post it.
+| Result | Meaning |
+|---|---|
+| `PASS` | The named check passed. Exit `0` means no check failed, even if some were skipped. |
+| `SKIP` | Not tested. Expect skips for inactive Wi-Fi, an unset LED override or an image test you did not request. Do not count these as passes. |
+| `INFO` | A measurement or `unknown`. The checker sets no minimum for RAM or free space. |
+| `FAIL` (exit `1`) | At least one check failed. Stop and investigate. |
+| `STOP` (exit `2`) | Missing or different board ID, or invalid arguments. Do not continue. |
+| SSH error (usually exit `255`) | Test blocked. Check the link, host key and login. This is not a firmware test result. |
+
+The default check looks for installed tools, metadata and signature requirements, and firmware and APK trust keys. It does not validate an image. To test the checker itself without an AP, run `python3 -B test-device.py` on a development computer.
+
+### Inspect storage and addresses
+
+Run these commands **on the AP** in an authenticated SSH session. Keep all raw output private. The `leds_off` setting may be absent until you enable the override in step 3.
 
 ```sh
 ubus call system board
 cat /proc/mtd
 cat /proc/mounts
-df -h / /rom /overlay /etc/config
+df -h / /rom /overlay /etc/config /tmp
+dmesg | grep -Ei 'spi|nor|mtd|squashfs|jffs2|overlay|random MAC|error|fail'
+logread | grep -Ei 'mount_root|overlay|jffs2'
 uci -q get 'system.@system[0].leds_off'
 ls /sys/class/leds
 cat /sys/class/leds/green:*/brightness
@@ -26,35 +60,56 @@ iw dev
 free
 ```
 
-- Expect board `wavlink,wl-wn570hn2b-v6`, SquashFS on `/rom`, JFFS2 on `/overlay` with `rw`, and OverlayFS on `/`. A RAM overlay is not a pass. Check for `rootfs_data` and no repeated flash or filesystem errors.
-- Check the LAN and radio addresses locally against the original unit. Do not post the values. Verify that no MAC was randomly generated at boot.
-- With the global LED override enabled, check all five `green:` brightness values and observe the actual LEDs during traffic. Power may remain lit. Never drive an unverified GPIO as a test.
+| Check | Required result |
+|---|---|
+| Board and flash | `wavlink,wl-wn570hn2b-v6`, a 7,296 KiB `firmware` partition with 64 KiB erase blocks, and `rootfs_data`. No recurring flash or filesystem errors. |
+| `/rom` | Read-only SquashFS. |
+| `/overlay` | Writable JFFS2 on the MTD block device for `rootfs_data`, not `tmpfs`. |
+| `/` | Writable OverlayFS with `upperdir=/overlay/upper`. A mounted overlay alone does not prove that settings survive a restart. |
+| Addresses | `eth0` and `br-lan` match the unit's original LAN address (`Factory + 0x28`). `phy0` matches the radio address (`Factory + 0x04`). Check for random MAC warnings. Do not publish the addresses. |
 
-## V6 upgrade preflight
+## 3. Prove that settings survive a restart
 
-The default checker prints fixed labels and numeric resource headroom. It distinguishes radio capability, active AP, bridge membership and association. A skipped check is not a pass. It checks installed metadata and signature policies, binaries and trust stores, not the authenticity of an arbitrary file. See [BUILD.md](BUILD.md) for the isolated MIPS tests.
+Proceed only with operator approval and after the storage checks pass. A login page, an LED change or a completed upload is not proof of persistence.
 
-On an already verified v6 unit only, synchronize its clock, verify free RAM and `/tmp` space and obtain permission to stage the verified signed sysupgrade as `/tmp/hn2b-test.bin`. With the file already present, the following performs validation only. It can create temporary validation files. No firmware writes or reboot are requested.
+1. Save a harmless test hostname in LuCI. Under **System → LED Configuration**, enable **Turn off all controllable LEDs**. Select **Save & Apply**.
+2. Repeat the checker. All five `green:` brightness values must be `0`. Watch the actual LEDs during traffic. Power may stay lit; its wiring is unknown. Never drive an unverified GPIO.
+3. Once formatting and writes have finished, reboot through LuCI. Confirm the password, SSH host key, hostname, LED setting, LAN address and flash mounts. Repeat the read-only checks.
+4. After a clean shutdown, disconnect and restore power. Repeat the same checks. If you cannot confirm a safe shutdown, record the cold start as blocked. Never cut power to simulate a failed write.
+
+## 4. Test Wi-Fi, VLANs and backups
+
+Keep wired management access throughout. Record each result separately. Do not treat a skipped test as evidence of stability.
+
+| Test | What to check |
+|---|---|
+| Network services | Capture traffic during an isolated boot. The AP must not send DHCP offers or IPv6 router advertisements. Investigate any unexpected outbound connections. IPv4 and IPv6 forwarding must be off. |
+| Secured Wi-Fi | Confirm calibration and set the correct country before enabling the radio. Use 2.4 GHz, HT20, WPA2-PSK with AES and the LAN bridge. Never enable an open network. |
+| Wireless client | Give a second client an unused static address on the same subnet, without gateway or DNS. Repeat the checker: AP mode support, an active AP, membership in `br-lan` and client association are separate checks. Test LuCI, traffic in both directions with a wired peer, reconnects and memory use. No DHCP or Internet access is expected. |
+| VLANs | No isolation is configured by default. With a managed switch and a separate management path, verify tagged traffic and connectivity within each test VLAN. Without a router, clients on different VLANs must not reach each other. |
+| Backup and restore | Download this AP's own v6 backup. Privately check gzip integrity, the tar file list and expected configuration files. Change the hostname, restore the verified archive and check the original hostname, access and network settings after reboot. Never upload an untrusted archive. |
+| Package management | Check the package view and free space. Refresh signed indexes only with an approved test uplink, DNS, a correct clock and enough RAM. Never run a blanket package upgrade or install incompatible kernel modules. |
+
+## 5. Validate a signed v6 update without flashing
+
+Use only a verified v6 installation that passed the earlier checks. The checker refuses v5 and the diagnostic board ID. Never test a forced upgrade. A successful dry run does not prove that a flash write will succeed.
+
+1. Synchronize the AP clock in **System → System**. Verify the new `-squashfs-sysupgrade.bin` against its trusted checksum and confirm that the AP trusts the signer.
+2. Check free RAM and `/tmp` space on the AP. With permission, copy the verified image to `/tmp/hn2b-test.bin` as a regular file, not a symlink. Do not overwrite an existing file.
+3. From the **computer**, run the command below. It may create temporary validation files. It does not request a flash write or reboot.
 
 ```sh
 ssh -T root@192.168.10.1 'sh -s -- --test-image' < test-device.sh
 ```
 
-Require an explicit `PASS` for `sysupgrade -T`, not just exit code zero. Remove the staged copy before a separate LuCI test to avoid two images in RAM. The checker refuses other board IDs, including v5 and the diagnostic image. Do not test forced upgrades.
+Require the exact result `PASS  sysupgrade -T image validation`. A missing file can produce `SKIP` and exit `0`. Stop unless you see the pass line. Remove your staged copy before a separate LuCI test so that two images do not occupy RAM.
 
-## Controlled tests requiring operator consent
+### Check LuCI before authorizing a real upgrade
 
-| Test | Acceptance criterion |
-|---|---|
-| Password and LED setting | Set a unique password. Verify a second authenticated session before closing the first. Save the LED override in LuCI. |
-| Warm reboot | After first-boot formatting and writes have completed, use LuCI's reboot action. Password, SSH host key, saved LED setting, correct LAN MAC and persistent mounts survive. |
-| Cold start | After a clean shutdown, disconnect and restore power. Repeat the checks. Never interrupt a flash operation. |
-| Wireless | Confirm calibration and country first. Set WPA2-PSK/AES, 2.4 GHz HT20 and LAN bridge membership. Connect a second client with an unused static address on the management subnet, without gateway or DNS. Verify LuCI, bidirectional traffic with a wired peer, reconnects and memory use. No DHCP or Internet is expected in isolation. Never open the SSID. |
-| VLANs | Keep a management path. Verify tagged traffic on a managed switch and test that clients on different VLANs cannot reach each other without a router. |
-| Network services | Capture boot on an isolated segment; no unsolicited DHCP offers, IPv6 router advertisements or unexpected external connections. |
-| Backup and restore | Download the unit's own v6 archive. Validate gzip, tar contents and expected files privately. Change a harmless marker such as the hostname, then restore and verify the original marker, access and network settings after reboot. Never upload an untrusted archive. |
-| Signed upgrade | Only after all prerequisite tests: verify acceptance in LuCI, cancel first, and separately authorize a compatible signed v6-to-v6 update. Verify build identity, saved hostname, LED override, password, keys, Wi-Fi and flash mounts. Repeat warm and cold starts. |
-| Package management | Check the package view and storage. Test a signed feed refresh only with approved uplink, DNS, clock and memory headroom. Never run a blanket package upgrade or install incompatible kernel modules. |
-| Recovery | OEM rollback and actual flash writes are unverified. A controlled cold boot is not proof of resilience to a power cut during a write. Never interrupt a write to test this. |
+1. In **System → Backup / Flash Firmware**, select the same verified sysupgrade file. Check the size, checksum and keep-settings option. Cancel on any warning or mismatch. For this test, **cancel before Continue** even if validation passes.
+2. Only with separate approval, a verified backup and a recovery plan, follow [Installation](INSTALL.md) for a compatible signed v6-to-v6 upgrade. Keep power and Ethernet connected.
+3. Verify the new build, hostname, LED override, password, keys, Wi-Fi and flash mounts. Repeat the warm reboot and cold start checks. Neither test proves OEM rollback or safety during a power failure.
 
-If the password disappears, remain isolated, stop the test and check mounts and logs. Do not erase partitions or force an upgrade to fix an overlay failure.
+## Report results without private data
+
+Report the label revision, OEM version, image filename and SHA-256 hash, steps and a result for each test: `PASS`, `FAIL`, `SKIP` or `BLOCKED`. Explain skips and blockers. Keep raw logs, captures, backups, flash contents, credentials, keys, hostnames, serial numbers, MAC addresses and SSIDs private.

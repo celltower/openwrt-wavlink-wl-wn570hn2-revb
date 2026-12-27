@@ -1,72 +1,94 @@
-# Installation — WAVLINK WL-WN570HN2 Rev. B
+# Install OpenWrt on the WAVLINK WL-WN570HN2 Rev. B
 
 [Overview](README.md) · [Hardware tests](TESTING.md) · [Build from source](BUILD.md)
 
-**Experimental, not approved for deployment.** For the AERIAL HS3 Rev. B with the M70HN2B layout only. Never use the vendor web updater or upgrade from v5 in LuCI. Do not upload it until there is a verified device-specific backup, a recovery plan, and approval to risk a failed boot. OEM restoration is untested. A failed flash may require serial access or a programmer.
+> [!WARNING]
+> **Experimental.** Only an earlier RAM-based build has been confirmed to boot on a Rev. B unit. The steps below describe that unit's U-Boot recovery page, not a proven v6 installation. A failed flash may require serial access or a flash programmer. Returning to the original firmware has not been verified.
 
-## Choose the right file
+Already running a verified v6 build? Skip to [later updates](#later-updates-from-v6). For a first installation or a move from v5, start here.
 
-All filenames start with `openwrt-ramips-mt76x8-wavlink_wl-wn570hn2b-v6-`.
+## 1. Check the device and prepare a backup
 
-| Suffix | Where to use it |
-|---|---|
-| `squashfs-recovery.bin` | Only in the U-Boot web form for first installation or migration from v5. |
-| `squashfs-sysupgrade.bin` | Only later, on a verified v6-compatible installation with the same signing key. |
-| `initramfs-kernel.bin` | Development only, no web upload. A Linux RAM filesystem does not mean U-Boot will avoid writing flash. |
+- **Label:** `WL-WN570HN2 Rev. B` (AERIAL HS3), M70HN2B layout. The test unit originally ran `M70HN2B_V230718`. If you cannot confirm the revision and [flash layout](#flash-layout), stop. Do not substitute an HA1, HA2 or another HN2 image.
+- **Recovery:** Have a verified backup for this exact device and a recovery plan you can carry out. The U-Boot form is not a guarantee of recovery. Do not proceed if you need a guaranteed way back to stock.
+- **Settings:** Save a private configuration backup before migrating. A settings archive is not a full device backup. It may contain passwords and private keys. Expect to reconfigure v6 manually; do not restore an entire older release archive over it.
 
-Check the files against a trusted copy of `SHA256SUMS`. The recovery file does not have a sysupgrade signature. Keep a separate private configuration backup before migrating. Do not restore an entire older release archive over v6; re-enter settings manually. A backup can contain passwords, host keys and other secrets.
+## 2. Download and verify the recovery image
+
+From the [v6 release](https://github.com/celltower/openwrt-wavlink-wl-wn570hn2-revb/releases/tag/v6), download `SHA256SUMS` and this file into the same folder:
+
+```text
+openwrt-ramips-mt76x8-wavlink_wl-wn570hn2b-v6-squashfs-recovery.bin
+```
+
+Open a terminal in that folder. Choose **one** command for your computer.
+
+### macOS
+
+```sh
+grep -F '  openwrt-ramips-mt76x8-wavlink_wl-wn570hn2b-v6-squashfs-recovery.bin' SHA256SUMS | shasum -a 256 -c -
+```
+
+### Linux
+
+```sh
+grep -F '  openwrt-ramips-mt76x8-wavlink_wl-wn570hn2b-v6-squashfs-recovery.bin' SHA256SUMS | sha256sum -c -
+```
+
+### Windows PowerShell
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\openwrt-ramips-mt76x8-wavlink_wl-wn570hn2b-v6-squashfs-recovery.bin | Format-List Hash
+```
+
+On macOS or Linux, require `OK` next to the exact filename. On Windows, compare all 64 characters with the recovery line in `SHA256SUMS` (case does not matter). **Stop on any mismatch, error or missing result.** A checksum checks the download, not your hardware. The recovery image does not carry a sysupgrade signature.
+
+## 3. Connect one computer by Ethernet
+
+1. Keep the AP off your normal network. Use a matching power supply and injector. Connect the computer only to the **unpowered LAN/data port** of the injector. The powered PoE port goes to the AP.
+2. Set the computer's Ethernet adapter to `192.168.10.10` with subnet mask `255.255.255.0` (`/24`). Leave gateway and DNS blank. The AP does not assign addresses.
+3. Turn off Internet sharing and bridging. The computer can keep its own Wi-Fi for Internet access if that network does not also use the test subnet. Make sure `192.168.10.1` goes through the cable.
+
+## 4. Use the U-Boot recovery page
+
+**Do not use the vendor dashboard or LuCI.** The vendor updater rejected an earlier image. The running v5 system lacks the flash writer, even if its web interface offers an upgrade button.
+
+1. With the AP powered off, hold **Reset** while applying power. Release it when recovery starts. Exact timing may vary.
+2. Open `http://192.168.10.1/`. Look for the simple U-Boot form titled **Update Device Firmware**. Stop if you see LuCI, a vendor dashboard or a redirect to another host.
+3. Select only the verified `-squashfs-recovery.bin` from step 2. Upload it once. Never upload a sysupgrade image, initramfs kernel, archive, partition dump or full-chip backup here.
+4. Keep power and Ethernet connected. Wait for the automatic restart. An upload confirmation, LED change or missing ping does **not** mean the write is finished. Do not interrupt power or retry blindly.
+5. After the restart, open `https://192.168.10.1/`. If it does not respond, check the wired link, static address and route. Do not erase partitions or assume another flash will fix it.
+
+## 5. Secure the first login and check storage
+
+1. Log in to LuCI as `root` with an empty password on the isolated cable. Set a unique password immediately under **System → Administration**. Leave the AP's Wi-Fi disabled.
+2. Wait for initial formatting to finish. Verify the SSH host key before signing in with `ssh root@192.168.10.1`. If a stored key differs, verify the device before changing the trusted key.
+3. Run the [read-only checks](TESTING.md#2-run-the-read-only-checks). Expect a read-only SquashFS `/rom` and a writable JFFS2 `/overlay` on `rootfs_data`. If `/overlay` uses `tmpfs`, settings live in RAM. Stop on flash errors or missing partitions.
+4. Follow the [restart tests](TESTING.md#3-prove-that-settings-survive-a-restart) before relying on saved settings. Verify the password, SSH host key, hostname, LAN address and LED preference after both a reboot and a cold start.
+
+No Internet or DHCP is expected in this setup. Keep management access over Ethernet. For a [secured Wi-Fi test](TESTING.md#4-test-wi-fi-vlans-and-backups), use a second client with a static address. Do not enable an open network.
+
+## Later updates from v6
+
+This path is for an **already verified v6 installation** and a compatible update signed by the same firmware key. It has passed an emulated dry run, not a physical upgrade. It is not a way to install v6 from v5.
+
+1. Back up the current configuration privately. Verify the archive, available RAM and `/tmp` space. Synchronize the AP clock under **System → System**. A wrong clock or expired signing certificate can block an update.
+2. Download the new release's `-squashfs-sysupgrade.bin` and verify its own checksum. Use the exact new filename, not the recovery filename from step 2.
+3. Follow the [non-flashing validation procedure](TESTING.md#5-validate-a-signed-v6-update-without-flashing). In **System → Backup / Flash Firmware**, compare the checksum and size. **Cancel before Continue** for a test. Stop on a warning or missing keep-settings option. Never force an upgrade.
+4. Only for an intentional upgrade, select **Keep settings** for a compatible configuration. Extra packages are not reinstalled. Keep power and Ethernet connected until the automatic restart.
+5. Reconnect at the previous management address if settings were kept, otherwise at `https://192.168.10.1/`. Check the installed version, login, storage and network before repeating the restart tests.
 
 ## Flash layout
 
-The earlier initramfs image itself was present in flash on the test unit. Its settings, password and keys, however, lived in RAM. The new candidate instead uses a Linux uImage followed by SquashFS and an OpenWrt JFFS2 overlay. Linux may now write inside the firmware region. This is **not** a RAM-only preview. Whether this bootloader preserves the appended root filesystem and whether the flash accepts writes still require hardware testing.
+The 8 MiB SPI NOR layout below uses byte offsets. The end address is **not** included. Linux write protection does not restrict what the bootloader can overwrite.
 
-| Region | Start | End (exclusive) | Intended access |
+| Partition | Start | End | Purpose in this build |
 |---|---|---|---|
-| Bootloader | 0x000000 | 0x030000 | read-only |
-| Config | 0x030000 | 0x040000 | read-only, not the OpenWrt overlay |
-| Factory | 0x040000 | 0x050000 | read-only |
-| Firmware | 0x050000 | 0x770000 | kernel, SquashFS, writable rootfs_data |
-| Vendor | 0x770000 | 0x7f0000 | read-only |
-| HW | 0x7f0000 | 0x800000 | read-only |
+| Bootloader | `0x000000` | `0x030000` | Read-only |
+| Config | `0x030000` | `0x040000` | Read-only vendor data, not OpenWrt settings |
+| Factory | `0x040000` | `0x050000` | Read-only radio calibration and [MAC addresses](README.md#mac-address-layout) |
+| Firmware | `0x050000` | `0x770000` | Kernel, read-only SquashFS and writable `rootfs_data` |
+| Vendor | `0x770000` | `0x7f0000` | Read-only |
+| HW | `0x7f0000` | `0x800000` | Read-only |
 
-These are Linux boundaries, not safeguards against bootloader writes. Do not use the HA1 layout. No previous settings are migrated automatically. Ethernet reads the six-byte LAN MAC from each unit's own Factory + 0x28 via NVMEM. The WLAN EEPROM starts at Factory + 0; the test unit's radio address was at +0x04. No fixed device MAC is supplied.
-
-## Experimental U-Boot web recovery path
-
-The regular OEM updater rejected the early image. The steps below describe the route used to boot the earlier wired test build. They do not establish that v6 boots on every unit. Never upload a whole-chip backup, a partition dump or a ZIP.
-
-1. Confirm the label and board revision, verify that a matching OEM recovery method and a private backup are available, and verify your exact candidate against its own `SHA256SUMS`. If you cannot tolerate a failed boot, stop.
-2. Use the specified power supply. On a PoE injector connect the computer only to the non-powered LAN/data port. Use a direct, isolated Ethernet link with the static address below. Disconnect other uplinks; do not bridge Wi-Fi to Ethernet.
-3. Starting from power off, hold Reset while applying power and release when recovery starts. Timing is not verified for all units. Visit `http://192.168.10.1/` and confirm the simple **Update Device Firmware** form. Stop if you see the vendor dashboard, LuCI or a redirect to another host.
-4. Only for a deliberate hardware test, select only the verified Rev. B `squashfs-recovery.bin` from the table above. Upload once and allow the device to reset automatically. Keep power connected. Neither the LEDs nor an upload confirmation prove the write has completed.
-5. After automatic restart use the checks below and [record acceptance results](TESTING.md). If there is no response, check the wired route and link first. Do not retry blindly, manually erase flash or assume that a missing ping means it is safe to cut power.
-
-## Later updates from a verified v6 installation only
-
-1. Verify the running board, persistent mounts and [hardware checklist](TESTING.md). Use isolated Ethernet and stable power. Back up the current configuration and verify the archive privately. Have a separate recovery plan.
-2. In **System → System**, synchronize the device clock with the browser. The AP defaults to no NTP or uplink. An incorrect clock or an expired signing certificate can block updates. Do not bypass the check.
-3. Verify the trusted checksum, signer continuity and available RAM. In **System → Backup / Flash Firmware**, select only `squashfs-sysupgrade.bin`. Compare the displayed checksum. Cancel on any warning, failed test, missing keep-settings option or unexpected file size. Never force.
-4. For validation only, cancel before **Continue**. For a separately authorized upgrade test, keep settings only on a compatible build. Do not remove power or disturb the link. Retaining configuration does not reinstall extra packages.
-5. Reconnect to the previous management address if settings were kept, otherwise `https://192.168.10.1/`. Verify the new build and settings, then repeat the storage and connectivity checks. A successful dry run is not proof of a successful write.
-
-## Isolated hardware acceptance test
-
-1. Keep one computer directly connected over Ethernet, no sharing, bridging or uplink. Use `192.168.10.10/24` with no gateway or DNS. Leave Wi-Fi on the AP disabled. The initial login is `root` with an empty password at `https://192.168.10.1/` or `ssh root@192.168.10.1`. Set a unique password immediately. Never connect this test unit to a production network.
-2. Wait for first-boot formatting to complete. Check the commands below. Expect a SquashFS `/rom`, JFFS2 `/overlay`, an overlay root and `rootfs_data` within the firmware region. An overlay backed by tmpfs is a **failure**, even if saving in LuCI works. Stop on flash errors or a missing partition. Never erase anything manually to force a mount.
-3. Compare `eth0` and `br-lan` with the device's OEM **LAN** MAC, not the printed WLAN address. Verify there is no random Ethernet MAC warning. Do not share identifiers, backup files or flash contents.
-4. After confirming persistent mounts, save a harmless test hostname via LuCI and change the LED setting. Confirm password login in a second session. After a controlled reboot, check both values, host key, password, MAC and mounts. Repeat after a clean shutdown and cold start. A reset or lost password means persistence failed. Keep the device isolated.
-5. VLAN separation, actual LED behavior, radio calibration, regulatory configuration, secured client connectivity and stability are separate acceptance tests. No DHCP server or ready-made VLAN isolation is provided. Do not enable an unencrypted SSID.
-
-```sh
-ubus call system board
-cat /proc/mtd
-cat /proc/mounts
-df -h / /rom /overlay /etc/config
-dmesg | grep -Ei 'spi|nor|mtd|squashfs|jffs2|overlay|random MAC|error|fail'
-logread | grep -Ei 'mount_root|overlay|jffs2'
-ip link show eth0
-ip link show br-lan
-iw dev
-```
-
-Sources: [OpenWrt](https://github.com/openwrt/openwrt/tree/9b2171e9c4934faed2e074f9075c26686b55b505), [LuCI](https://github.com/openwrt/luci/tree/4574ce50db23612dffab7edd4ea2c3ac4bdc72c6), [packages](https://github.com/openwrt/packages/tree/68f46d5b72031fee03fb43cce1ec09899c4e7dc2).
+The HA1 firmware region extends beyond this boundary. Do not use its images. The diagnostic `-initramfs-kernel.bin` runs its filesystem in RAM, but uploading it to U-Boot can still write flash. It is not a safe preview or a rollback image.
