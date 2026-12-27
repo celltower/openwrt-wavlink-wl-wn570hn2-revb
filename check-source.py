@@ -8,7 +8,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parent
 ALLOWED = frozenset('''
 .gitignore .dockerignore README.md BUILD.md INSTALL.md TESTING.md Dockerfile
-prepare.py prepare-ap.py verify.py check-source.py diag.config hn2b-leds.dtsi
+prepare.py prepare-ap.py verify.py test-upgrade.py check-source.py diag.config hn2b-leds.dtsi
 mt7628an_wavlink_wl-wn570hn2b-diag.dts test-device.sh test-device.py
 '''.split())
 PATTERNS = {
@@ -33,6 +33,8 @@ def inspect(name, data):
         if re.search(pattern, text, re.IGNORECASE):
             raise SystemExit(f'{name}: possible {category}')
     for value in re.findall(r'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])', text):
+        if name in {'prepare-ap.py', 'check-source.py'} and value == '192.168.1.1':  # Stock LuCI reconnect target
+            continue
         if value not in {'0.0.0.0', '127.0.0.1', '255.0.0.0', '255.255.255.0', '192.168.10.1', '192.168.10.10', '192.168.10.255'}:
             try:
                 ipaddress.IPv4Address(value)

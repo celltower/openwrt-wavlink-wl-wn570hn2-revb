@@ -5,20 +5,25 @@ Unofficial OpenWrt port for the **M70HN2B** hardware revision. This project targ
 **[Installation](INSTALL.md) · [Hardware tests](TESTING.md) · [Build from source](BUILD.md) · [OpenWrt discussion](https://forum.openwrt.org/t/support-for-wavlink-n300-wl-wn570hn2/29793/17)**
 
 > [!WARNING]
-> Experimental recovery image for **WL-WN570HN2 Rev. B only**. Never substitute an HA1, HA2 or another HN2 revision. Do not use LuCI's firmware upgrade page, `sysupgrade`, `mtd` or the OEM updater. Stock recovery is unverified. A failed flash may require serial access or a programmer.
+> Experimental **WL-WN570HN2 Rev. B only**. No HA1, HA2 or other HN2 revision. **Never upgrade from v5 through LuCI or the CLI.** Its running system lacks the flash writer. Do not force compatibility checks, run raw `mtd` commands or use the OEM updater. OEM rollback is unverified. A failed flash may require serial access or a programmer.
 
 ## Download and verify
 
-In GitHub **Releases**, choose `v5-rc1` and download the `.bin` and `SHA256SUMS` into the same directory. The optional `hn2b-v5-rc1-toolkit.zip` contains the build inputs, these guides and the read-only SSH checker. **Do not flash the ZIP.**
+[Download v6](https://github.com/celltower/openwrt-wavlink-wl-wn570hn2-revb/releases/tag/v6) · OpenWrt 25.12.7 · Linux 6.12.122 · `ramips/mt76x8`
 
-| Image | `wavlink-wl-wn570hn2-revb-openwrt-25.12.7-v5-squashfs-candidate.bin` |
+This is an experimental release. **v6 has not yet been boot-tested on the device.** You do not need to build it yourself. Read [INSTALL.md](INSTALL.md) before selecting a file. Download the matching image and `SHA256SUMS`. The optional `hn2b-v6-toolkit.zip` contains the guides, build inputs and tests, not firmware.
+
+| File suffix | Intended use |
 |---|---|
-| Build | OpenWrt 25.12.7 · Linux 6.12.122 · `ramips/mt76x8` |
-| Format | U-Boot web recovery candidate · uImage + SquashFS |
-| Size | 4,718,596 bytes |
-| SHA-256 | `3ba5f71475710891df916557706ba13396481b1f9b028886e09b7dfcfd356eac` |
+| `-squashfs-recovery.bin` | U-Boot web recovery only. First install or migration from v5; expect to lose settings. |
+| `-squashfs-sysupgrade.bin` | Only on an already verified v6-compatible installation trusting the same signer. Not for U-Boot. |
+| `-initramfs-kernel.bin` | Development only. Separate RAM board ID and read-only Linux partitions. Not for either web updater. |
 
-Run `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. Stop if the check fails. A matching checksum confirms the file, not compatibility with your hardware.
+For the recovery image alone, run the following in the download directory on macOS (on Linux, replace `shasum -a 256` with `sha256sum`). For another file, select its exact name instead. Require an explicit `OK` for the file you intend to use. A matching checksum confirms file integrity, not hardware compatibility.
+
+```sh
+grep -F '  openwrt-ramips-mt76x8-wavlink_wl-wn570hn2b-v6-squashfs-recovery.bin' SHA256SUMS | shasum -a 256 -c -
+```
 
 ## Hardware specification
 
@@ -39,7 +44,7 @@ Read [the full recovery procedure and partition map](INSTALL.md) **before poweri
 
 1. Confirm the label, verify the image and keep a private device-specific backup. Use an isolated Ethernet cable. Set the computer to `192.168.10.10/24`, with no Ethernet gateway or DNS. The AP does not provide DHCP.
 2. From power off, hold Reset while applying power. Open `http://192.168.10.1/` and confirm the U-Boot **Update Device Firmware** form. Stop if you see LuCI or the vendor dashboard.
-3. For an intentional hardware test, upload only the verified Rev. B `.bin` once. Do not interrupt power. Wait for automatic restart; an upload confirmation alone is not a successful boot.
+3. For an intentional hardware test, upload only the verified Rev. B `-squashfs-recovery.bin` once. Do not interrupt power. Wait for automatic restart; an upload confirmation alone is not a successful boot.
 4. Open `https://192.168.10.1/` or use `ssh root@192.168.10.1`. Initially use `root` with an empty password. Set a unique password immediately, keep Wi-Fi disabled and [verify the storage mounts](TESTING.md) before relying on saved settings.
 
 ## What works and what still needs testing
@@ -47,10 +52,10 @@ Read [the full recovery procedure and partition map](INSTALL.md) **before poweri
 | Area | Evidence |
 |---|---|
 | Boot and management | An earlier initramfs build booted on one Rev. B unit and accepted SSH. Ethernet, the LuCI login page and the LED controls were reachable again in later checks. The running revision could not be authenticated in the latest session. |
-| Persistent settings | The v5 image contains SquashFS, an overlay marker and the JFFS2 boot tools. The expected raw overlay area is 2,688 KiB. A writable mount and persistence after reboot and cold start are **not yet confirmed**. |
+| Persistent settings | The initial v6 candidate has 2,560 KiB raw overlay capacity before JFFS2 overhead. A writable mount and persistence after reboot and cold start are **not yet confirmed**. |
 | LEDs | **System → LED Configuration → Turn off all controllable LEDs** switches off the five visible non-power indicators according to the tester. Power wiring is unknown. The three extra outputs are not automatic signal bars. |
 | Networking | One Ethernet bridge, forwarding disabled by default, no DHCP server. 802.1Q support is compiled in; no trunk or SSID isolation is configured. VLAN isolation, secured Wi-Fi and sustained traffic still need testing. |
-| Updates | No supported sysupgrade image or verified OEM rollback. The initramfs build does not preserve settings or migrate them to v5. |
+| Updates | The v6 candidate passed offline signature, MIPS `sysupgrade -T` and synthetic backup/restore checks. No real v6 upgrade, settings migration or OEM rollback has been confirmed. |
 
 ## MAC address layout
 

@@ -16,3 +16,4 @@
 !/check-source.py
 !/test-device.sh
 !/test-device.py
+!/test-upgrade.py
