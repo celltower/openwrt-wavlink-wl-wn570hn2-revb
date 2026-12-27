@@ -1,0 +1,41 @@
+
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include <dt-bindings/gpio/gpio.h>
+
+/ {
+	leds {
+		compatible = "gpio-leds";
+
+		ethernet {
+			label = "green:ethernet";
+			gpios = <&gpio 43 GPIO_ACTIVE_LOW>;
+		};
+
+		wifi {
+			label = "green:wifi";
+			gpios = <&gpio 44 GPIO_ACTIVE_LOW>;
+		};
+
+		indicator-4 {
+			label = "green:indicator-4";
+			gpios = <&gpio 4 GPIO_ACTIVE_LOW>;
+		};
+
+		indicator-5 {
+			label = "green:indicator-5";
+			gpios = <&gpio 5 GPIO_ACTIVE_LOW>;
+		};
+
+		indicator-11 {
+			label = "green:indicator-11";
+			gpios = <&gpio 11 GPIO_ACTIVE_LOW>;
+		};
+	};
+};
+
+&state_default {
+	gpio {
+		groups = "i2c", "gpio", "wled_an", "p0led_an";
+		function = "gpio";
+	};
+};

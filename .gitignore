@@ -1,0 +1,16 @@
+# Source-only repository: explicitly opt in to every new file.
+/*
+!/.gitignore
+!/.dockerignore
+!/README.md
+!/BUILD.md
+!/INSTALL.md
+!/TESTING.md
+!/Dockerfile
+!/diag.config
+!/prepare.py
+!/prepare-ap.py
+!/verify.py
+!/hn2b-leds.dtsi
+!/mt7628an_wavlink_wl-wn570hn2b-diag.dts
+!/check-source.py
