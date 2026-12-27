@@ -7,7 +7,7 @@ import subprocess
 import runpy
 
 
-src = Path(__file__).resolve().parent
+src = Path(__file__).resolve().parents[1]/'device'
 root = Path('/work/src')
 ramips = root/'target/linux/ramips'
 parser = argparse.ArgumentParser(description=__doc__)
@@ -40,7 +40,7 @@ if args.signing:
     raise SystemExit(0)
 for feed, commit in {'luci':'4574ce50db23612dffab7edd4ea2c3ac4bdc72c6', 'packages':'68f46d5b72031fee03fb43cce1ec09899c4e7dc2'}.items():
     assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root/'feeds'/feed, text=True).strip() == commit
-runpy.run_path(str(src/'prepare.py'))
+runpy.run_path(str(Path(__file__).with_name('prepare.py')))
 old = 'wl-wn570hn2b-diag'
 # This is a stable compatibility ID, not a release number to bump on each build.
 new = 'wl-wn570hn2b-v6'

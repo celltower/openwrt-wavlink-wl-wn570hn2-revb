@@ -1,5 +1,5 @@
 # Source-only repository: explicitly opt in to every new file.
-/*
+*
 !/.gitignore
 !/.dockerignore
 !/README.md
@@ -7,13 +7,19 @@
 !/INSTALL.md
 !/TESTING.md
 !/Dockerfile
-!/diag.config
-!/prepare.py
-!/prepare-ap.py
-!/verify.py
-!/hn2b-leds.dtsi
-!/mt7628an_wavlink_wl-wn570hn2b-diag.dts
-!/check-source.py
-!/test-device.sh
-!/test-device.py
-!/test-upgrade.py
+
+!/device/
+!/device/diag.config
+!/device/hn2b-leds.dtsi
+!/device/mt7628an_wavlink_wl-wn570hn2b-diag.dts
+
+!/scripts/
+!/scripts/check-source.py
+!/scripts/prepare.py
+!/scripts/prepare-ap.py
+!/scripts/verify.py
+
+!/tests/
+!/tests/test-device.sh
+!/tests/test-device.py
+!/tests/test-upgrade.py

@@ -20,7 +20,7 @@ The [v6 release](https://github.com/celltower/openwrt-wavlink-wl-wn570hn2-revb/r
 
 To inspect the source bundle, download the last three files to a separate directory. Run `sha256sum -c SOURCE-SHA256SUMS` on Linux or `shasum -a 256 -c SOURCE-SHA256SUMS` on macOS. Require two `OK` results. Extract the tar file there and start with `hn2b-sources/README.txt`.
 
-For the build below, use the project checkout or unpacked toolkit as `/input`. The Git snapshots in the source archive do not contain Git metadata. The preparation scripts verify real Git revisions, so the standard build still uses Git checkouts. You can reuse the verified archives in `hn2b-sources/dl/` as a download cache.
+For the build below, use the current project checkout as `/input`. It contains `device/`, `scripts/` and `tests/`. If you downloaded the original v6 toolkit instead, follow the `BUILD.md` inside that ZIP: its scripts are in the top-level directory. The Git snapshots in the source archive do not contain Git metadata. The preparation scripts verify real Git revisions, so the standard build still uses Git checkouts. You can reuse the verified archives in `hn2b-sources/dl/` as a download cache.
 
 ## 1. Check the source on the host
 
@@ -29,8 +29,8 @@ Use a trusted computer with Docker, Python 3 and a POSIX-compatible shell. The D
 Run the host commands from the directory containing this guide. Keep the same host shell open through export. Stop if any command fails.
 
 ```sh
-python3 -B check-source.py
-python3 -B test-device.py
+python3 -B scripts/check-source.py
+python3 -B tests/test-device.py
 ```
 
 The first command checks the file list and looks for private data. Review the files yourself as well. The second tests the device checker with simulated data. It needs `sh`, `awk`, `cat`, `grep`, `hexdump` and `tr`, not an access point (AP).
@@ -63,7 +63,7 @@ git clone --depth 1 --branch v25.12.7 https://github.com/openwrt/openwrt.git .
 test "$(git rev-parse HEAD)" = 9b2171e9c4934faed2e074f9075c26686b55b505
 ./scripts/feeds update packages luci
 ./scripts/feeds install luci-mod-admin-full luci-theme-bootstrap luci-app-package-manager rpcd-mod-rrdns cgi-io
-python3 /input/prepare-ap.py
+python3 /input/scripts/prepare-ap.py
 make defconfig
 grep -Fx CONFIG_TARGET_ROOTFS_SQUASHFS=y .config
 grep -Fx CONFIG_TARGET_ROOTFS_INITRAMFS=y .config
@@ -85,10 +85,10 @@ Choose the firmware signer **before** running `--signing`. Sign only images you 
 `--signing` issues a fresh `ucert` certificate and installs only the firmware public key in the image. The certificate is valid for one year. Check the build clock before signing and synchronize the AP clock before validating an update. The standalone recovery file has no sysupgrade signature.
 
 ```sh
-python3 /input/prepare-ap.py --signing
+python3 /input/scripts/prepare-ap.py --signing
 make -j7
 chmod 600 key-build private-key.pem
-python3 /input/verify.py
+python3 /input/scripts/verify.py
 exit
 ```
 
@@ -103,7 +103,7 @@ After `exit`, run this in the original host shell. Use only a trusted build. The
 ```sh
 docker run --rm --network none --user 0:0 --cap-drop ALL --cap-add SYS_CHROOT \
   --security-opt no-new-privileges -v "${volume:?}:/work:ro" -v "$PWD:/input:ro" \
-  hn2b-emutest:bookworm python3 -B /input/test-upgrade.py
+  hn2b-emutest:bookworm python3 -B /input/tests/test-upgrade.py
 ```
 
 `test-upgrade.py` runs the firmware validator and `sysupgrade -T` with and without keeping settings. It checks that incompatible, untrusted, altered and unsigned images are rejected. It also tests APK index verification and backs up and restores simulated settings. Stop on any failure.

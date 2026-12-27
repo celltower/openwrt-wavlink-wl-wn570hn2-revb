@@ -68,6 +68,15 @@ The read-only `Factory` partition starts at `0x040000`. These offsets were check
 | WAN | `+0x2e` | Original firmware reference only. This build has no routed WAN. |
 | 2.4 GHz | `+0x04` | Address inside the radio EEPROM, which starts at `+0x00`. |
 
+## Repository guide
+
+| If you want to… | Start here |
+|---|---|
+| Install the firmware | [Installation guide](INSTALL.md) and [release downloads](https://github.com/celltower/openwrt-wavlink-wl-wn570hn2-revb/releases/latest) |
+| Check a device or run the offline tests | [Testing guide](TESTING.md) and [tests/](tests/) |
+| Inspect the hardware definitions | [device/](device/) — base configuration, device tree and LED definitions |
+| Build and verify an image | [Build guide](BUILD.md) and [scripts/](scripts/) |
+
 ## Sources and community
 
 [Rev. B discussion on the OpenWrt Forum](https://forum.openwrt.org/t/support-for-wavlink-n300-wl-wn570hn2/29793/17) · [Build guide and source downloads](BUILD.md)

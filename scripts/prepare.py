@@ -4,7 +4,7 @@ from shutil import copyfile
 from subprocess import check_output
 
 root = Path('/work/src')
-src = Path(__file__).resolve().parent
+src = Path(__file__).resolve().parents[1]/'device'
 commit = check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
 if commit != '9b2171e9c4934faed2e074f9075c26686b55b505':
     raise SystemExit('Expected the checked v25.12.7 commit')

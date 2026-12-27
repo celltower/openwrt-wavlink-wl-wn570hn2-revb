@@ -5,11 +5,12 @@ from pathlib import Path
 import re
 import subprocess
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 ALLOWED = frozenset('''
 .gitignore .dockerignore README.md BUILD.md INSTALL.md TESTING.md Dockerfile
-prepare.py prepare-ap.py verify.py test-upgrade.py check-source.py diag.config hn2b-leds.dtsi
-mt7628an_wavlink_wl-wn570hn2b-diag.dts test-device.sh test-device.py
+device/diag.config device/hn2b-leds.dtsi device/mt7628an_wavlink_wl-wn570hn2b-diag.dts
+scripts/prepare.py scripts/prepare-ap.py scripts/verify.py scripts/check-source.py
+tests/test-device.sh tests/test-device.py tests/test-upgrade.py
 '''.split())
 PATTERNS = {
     'hardware address': r'\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b',
@@ -33,7 +34,7 @@ def inspect(name, data):
         if re.search(pattern, text, re.IGNORECASE):
             raise SystemExit(f'{name}: possible {category}')
     for value in re.findall(r'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])', text):
-        if name in {'prepare-ap.py', 'check-source.py'} and value == '192.168.1.1':  # Stock LuCI reconnect target
+        if name in {'scripts/prepare-ap.py', 'scripts/check-source.py'} and value == '192.168.1.1':  # Stock LuCI reconnect target
             continue
         if value not in {'0.0.0.0', '127.0.0.1', '255.0.0.0', '255.255.255.0', '192.168.10.1', '192.168.10.10', '192.168.10.255'}:
             try:
@@ -54,7 +55,14 @@ def main():
     if args.index:
         names = {path.decode() for path in git('ls-files', '-z').split(b'\0') if path}
     else:
-        names = {p.name for p in ROOT.iterdir() if p.name != '.git'}
+        names = set()
+        directories = {ROOT / Path(name).parent for name in ALLOWED}
+        for directory in directories:
+            if directory.is_symlink() or not directory.is_dir():
+                raise SystemExit('Missing or unsafe source directory.')
+            for path in directory.iterdir():
+                if path != ROOT/'.git' and path not in directories:
+                    names.add(path.relative_to(ROOT).as_posix())
     if names != ALLOWED:
         raise SystemExit('Unexpected or missing files. Inspect locally; do not upload.')
     for name in sorted(names):

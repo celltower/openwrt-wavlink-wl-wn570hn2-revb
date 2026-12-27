@@ -23,10 +23,10 @@ Use this checklist for the unofficial v6 release on an isolated **M70HN2B** acce
 
 ## 2. Run the read-only checks
 
-Wait for first-boot formatting to finish. On the **computer**, run this from the directory containing `test-device.sh`:
+Wait for first-boot formatting to finish. On the **computer**, run the commands below from the root of the current checkout. If you have the original v6 toolkit ZIP, use the `TESTING.md` inside that ZIP instead.
 
 ```sh
-ssh -T root@192.168.10.1 'sh -s' < test-device.sh
+ssh -T root@192.168.10.1 'sh -s' < tests/test-device.sh
 ```
 
 The checker compares the LAN and radio addresses with the six bytes stored for each in the read-only `Factory` partition. It prints fixed labels and available memory and overlay space in KiB, not the addresses. It does not change settings, reboot, drive GPIOs or enable Wi-Fi.
@@ -40,7 +40,7 @@ The checker compares the LAN and radio addresses with the six bytes stored for e
 | `STOP` (exit `2`) | Missing or different board ID, or invalid arguments. Do not continue. |
 | SSH error (usually exit `255`) | Test blocked. Check the link, host key and login. This is not a firmware test result. |
 
-The default check looks for installed tools, metadata and signature requirements, and firmware and APK trust keys. It does not validate an image. To test the checker itself without an AP, run `python3 -B test-device.py` on a development computer.
+The default check looks for installed tools, metadata and signature requirements, and firmware and APK trust keys. It does not validate an image. To test the checker itself without an AP, run `python3 -B tests/test-device.py` on a development computer.
 
 ### Inspect storage and addresses
 
@@ -99,7 +99,7 @@ Use only a verified v6 installation that passed the earlier checks. The checker 
 3. From the **computer**, run the command below. It may create temporary validation files. It does not request a flash write or reboot.
 
 ```sh
-ssh -T root@192.168.10.1 'sh -s -- --test-image' < test-device.sh
+ssh -T root@192.168.10.1 'sh -s -- --test-image' < tests/test-device.sh
 ```
 
 Require the exact result `PASS  sysupgrade -T image validation`. A missing file can produce `SKIP` and exit `0`. Stop unless you see the pass line. Remove your staged copy before a separate LuCI test so that two images do not occupy RAM.
